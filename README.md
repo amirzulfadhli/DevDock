@@ -11,13 +11,14 @@ DevDock is a desktop tool inspire arduino ide serial monitor for monitoring seri
 - **Hardware**: Board information, component compatibility, GPIO suggestions, pin mapping
 - **Data**: CSV export, log export
 
-## Screenshots
-
 ## Getting started
 
 Download the latest Devdock release, extract the archive and launch DevDock.exe
 
 Physical hardware is not required. Start the built in simulation to explore telemetry dashboard
 
+## AI Disclosure
+
+While I personally come up with the project idea and handle the integration, testing, and code modifications, I use AI for feature planning, debugging, generating boilerplatex code, and explaining why certain approaches work over others as I continue to grow my programming skills.
 
 **Developed for Hack Club Phantom**
