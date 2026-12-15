@@ -19,6 +19,8 @@ Physical hardware is not required. Start the built in simulation to explore tele
 
 ## AI Disclosure
 
-While I personally come up with the project idea and handle the integration, testing, and code modifications, I use AI for feature planning, debugging, generating boilerplatex code, and explaining why certain approaches work over others as I continue to grow my programming skills.
+I use AI primarily as a learning tool to guide me through development, understand programming concepts, plan features, debug issues, and learn why certain approaches work better than others for faster learning input. AI also provides code examples (not actual program code), which I later integrate, test, and modify myself while developing my programming skills personally.
 
 **Developed for Hack Club Phantom**
+
+**Developed for Hack Club**
