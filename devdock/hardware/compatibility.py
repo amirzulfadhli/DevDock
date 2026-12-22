@@ -1,5 +1,5 @@
 from devdock.hardware.boards import PinDefinition, BoardDefinition
-from devdock.hardware.components import ComponentDefinition
+from devdock.hardware.components import ComponentDefinition, ComponentPinDefinition
 
 def pinSupportsCapability(
     pin: PinDefinition,
