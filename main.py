@@ -181,6 +181,20 @@ def updateDynamicGraphs():
         graphInfo["curve"].setData(times, values)
         graphInfo["graph"].enableAutoRange(x = True, y = True)
 
+def recordTelemetry(timestamp, currentSample, numericFields):
+    if not numericFields:
+        return
+    
+    record = {
+        "timestamp": timestamp,
+        "elapsed": currentSample
+    }
+
+    for sensorName, value in numericFields.items():
+        record[f"sensor:{sensorName}"] = value
+    
+    telemetryRecords.append(record)
+
 def handleTelemetry(rawData):
     global sampleIndex
     global sessionStart
@@ -207,18 +221,7 @@ def handleTelemetry(rawData):
 
         updateDynamicGraphs()
 
-        temperature = parseData.get("temperature")
-        humidity = parseData.get("humidity")
-
-        if any(key in parseData for key in ("temperature", "humidity")):
-            telemetryRecords.append({
-                "timestamp": timestamp,
-                "elapsed": currentSample,
-                "temperature": temperature if isinstance(temperature, (int, float)) and not
-            isinstance(temperature, bool) else "",
-                "humidity": humidity if isinstance(humidity, (int, float)) and not
-            isinstance(humidity, bool) else ""
-            })
+        recordTelemetry(timestamp, currentSample, numericFields)
     
     messageCounts["total"] += 1
     messageCounts[messageType] += 1
@@ -257,8 +260,17 @@ def toggleSimulation():
 
 simulationButton.clicked.connect(toggleSimulation)
 
+def getTelemetryColumns():
+    fieldnames = ["timestamp", "elapsed"]
+
+    for record in telemetryRecords:
+        for key in record:
+            if key not in fieldnames:
+                fieldnames.append(key)
+
+    return fieldnames
+
 def exportTelemetryCSV():
-    print("Telemetry records:", len(telemetryRecords))
     if not telemetryRecords:
         QMessageBox.warning(
             window,
@@ -277,11 +289,13 @@ def exportTelemetryCSV():
     if not filePath:
         return
     
+    fieldnames = getTelemetryColumns()
+
     try:
         with open(filePath, "w", newline = "", encoding = "utf-8-sig") as file:
             writer = csv.DictWriter(
                 file,
-                fieldnames = ["timestamp", "elapsed", "temperature", "humidity"]
+                fieldnames = fieldnames
             )
 
             writer.writeheader()
@@ -294,7 +308,7 @@ def exportTelemetryCSV():
         )
     
     except OSError as error:
-        QMessage.warning(window, "Export Failed", str(error))
+        QMessageBox.warning(window, "Export Failed", str(error))
     
 exportCsvButton.clicked.connect(exportTelemetryCSV)
 
