@@ -139,20 +139,7 @@ resetStatsButton.clicked.connect(resetStatistics)
 def resetGraphs():
     global sessiontStart
 
-    sessionStart = None
-    sampleIndex = 0
-
-    temperatureSamples.clear()
-    humiditySamples.clear()
-    temperatureHistory.clear()
-    humidityHistory.clear()
-
-    temperatureCurve.setData([])
-    humidityCurve.setData([])
-
-    temperatureLabel.setText("Temperature: --  °C")
-    humidityLabel.setText("Humidity: -- %")
-
+    sessionStart = None 
     sensorHistories.clear()
 
     for graphInfo in dynamicGraphs.values():
@@ -163,6 +150,36 @@ def resetGraphs():
 resetGraphsButton.clicked.connect(resetGraphs)
 
 sensorHistories = {}
+
+def updateNumericWidgets(numericFields):
+    for sensorName, value in numericFields.items():
+        updateGauge(sensorName, value)
+
+        if sensorName in numericCards:
+            numericCards[sensorName]["valueLabel"].setText(
+                f"{value:.2f}"
+            )
+
+def updateDynamicGraphs():
+    if graphsPaused:
+        return
+    
+    for sensorName, graphInfo in dynamicGraphs.items():
+        history = sensorHistories.get(sensorName)
+
+        # if history and history["values"]:
+        #     graphInfo["curve"].setData(
+        #         history["times"],
+        #         history["values"]
+        #     )
+        if not history or not history["values"]:
+            continue
+
+        times = history["times"]
+        values= history["values"]
+
+        graphInfo["curve"].setData(times, values)
+        graphInfo["graph"].enableAutoRange(x = True, y = True)
 
 def handleTelemetry(rawData):
     global sampleIndex
@@ -177,18 +194,10 @@ def handleTelemetry(rawData):
             sessionStart = time.monotonic()
 
         currentSample = round(time.monotonic() - sessionStart, 2)
-        temperature = parseData.get("temperature")
 
         numericFields = extractNumericFields(parseData)
 
-        for sensorName, value in numericFields.items():
-            updateGauge(sensorName, value)
-        
-        for sensorName, value in numericFields.items():
-            if sensorName in numericCards:
-                numericCards[sensorName]["valueLabel"].setText(
-                    f"{value:.2f}"
-                )
+        updateNumericWidgets(numericFields)
         
         updateSensorHistories(
             sensorHistories,
@@ -196,56 +205,10 @@ def handleTelemetry(rawData):
             currentSample
         )
 
-        for sensorName in numericFields:
-            if sensorName in ("temperature", "humidity"):
-                continue
+        updateDynamicGraphs()
 
-            if sensorName not in dynamicGraphs:
-                continue
-
-        if not graphsPaused:
-            for sensorName, graphInfo in dynamicGraphs.items():
-                history = sensorHistories.get(sensorName)
-
-                if history and history["values"]:
-                    graphInfo["curve"].setData(
-                        history["times"],
-                        history["values"]
-                    )
-
-        print("Dynamic sensors:", list(sensorHistories.keys()))
-
-        if isinstance(temperature, (int, float)) and not isinstance(temperature, bool):
-            temperatureHistory.append(temperature)
-            temperatureSamples.append(currentSample)
-
-            if len(temperatureHistory) > 60:
-                temperatureHistory.pop(0)
-                temperatureSamples.pop(0)
-            
-            temperatureLabel.setText(f"Temperature: {temperature:.1f} °C")
-        
-        if not graphsPaused and temperatureHistory:
-            temperatureCurve.setData(temperatureSamples, temperatureHistory)
-
-            minTemp = min(temperatureHistory) - 2
-            maxTemp = max(temperatureHistory) + 2
-            temperatureGraph.setYRange(minTemp, maxTemp, padding = 0)
-
+        temperature = parseData.get("temperature")
         humidity = parseData.get("humidity")
-
-        if isinstance(humidity, (int, float)) and not isinstance(humidity, bool):
-            humidityHistory.append(humidity)
-            humiditySamples.append(currentSample)
-
-            if len(humidityHistory) > 60:
-                humidityHistory.pop(0)
-                humiditySamples.pop(0)
-
-            humidityLabel.setText(f"Humidity: {humidity:.1f} %")
-
-            if not graphsPaused and humidityHistory:
-                humidityCurve.setData(humiditySamples, humidityHistory)
 
         if any(key in parseData for key in ("temperature", "humidity")):
             telemetryRecords.append({
@@ -358,17 +321,9 @@ def toggleGraphsPause():
     if graphsPaused:
         pauseGraphsButton.setText("Resume Graphs")
     else:
-        pauseGraphsButton.setText("Pause Grphs")
+        pauseGraphsButton.setText("Pause Graphs")
 
-        temperatureCurve.setData(temperatureSamples, temperatureHistory)
-        humidityCurve.setData(humiditySamples, humidityHistory)
-
-        if temperatureHistory:
-            temperatureGraph.setYRange(
-                min(temperatureHistory) - 2,
-                max(temperatureHistory) + 2,
-                padding = 0
-            )
+        updateDynamicGraphs()
 
 pauseGraphsButton.clicked.connect(toggleGraphsPause)
 
@@ -380,34 +335,10 @@ commandInput.setPlaceholderText("Enter serial command...")
 sendButton = QPushButton("Send")
 sendButton.setEnabled(False)
 
-temperatureLabel = QLabel("Temperature: -- °C")
-humidityLabel = QLabel("Humidity: -- %")
-
 sampleIndex = 0
 sessionStart = None
-temperatureSamples = []
-humiditySamples = []
 
 graphsPaused = False
-
-temperatureGraph = pg.PlotWidget()
-temperatureGraph.setTitle("Temperature Telemetry")
-temperatureGraph.setLabel("left", "Temperature", units = "°C")
-temperatureGraph.setLabel("bottom", "Elapsed Time", units = "s")
-temperatureGraph.showGrid(x = True, y = True)
-
-temperatureHistory = []
-temperatureCurve = temperatureGraph.plot()
-
-humidityGraph = pg.PlotWidget()
-humidityGraph.setTitle("Humidity Telemetry")
-humidityGraph.setLabel("left", "Humidity", units = "%")
-humidityGraph.setLabel("bottom", "Elapsed Time", units = "s")
-humidityGraph.showGrid(x = True, y = True)
-humidityGraph.setYRange(0, 100, padding = 0)
-
-humidityHistory = []
-humidityCurve = humidityGraph.plot()
 
 dynamicGraphs = {}
 numericCards = {}
@@ -728,7 +659,6 @@ def addLineGraph():
         sensorName
         for sensorName in sensorHistories
         if sensorName not in dynamicGraphs
-        and sensorName not in ["temperature", "humidity"]
     ]
 
     if not availableSensors:
@@ -902,7 +832,7 @@ def loadDashboardLayout():
 loadLayoutButton.clicked.connect(loadDashboardLayout)
 
 def resetDashboardLayout():
-    if not dashboardWorkspace.question:
+    if not dashboardWorkspace.editMode:
         return
 
     confirmation = QMessageBox.question(
@@ -1690,15 +1620,8 @@ graphContainer = QWidget()
 graphContainerLayout = QVBoxLayout()
 
 graphLayout = QHBoxLayout()
-graphLayout.addWidget(temperatureGraph)
-graphLayout.addWidget(humidityGraph)
-
-temperatureGraph.setMinimumHeight(200)
-humidityGraph.setMinimumHeight(200)
-
 dashboardWorkspace = DashboardWorkspace()
 
-graphContainerLayout.addLayout(graphLayout)
 graphContainerLayout.addWidget(dashboardWorkspace)
 
 graphContainer.setLayout(graphContainerLayout)

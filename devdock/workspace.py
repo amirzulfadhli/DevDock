@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QWidget, QGridLayout
+from PySide6.QtWidgets import QWidget, QGridLayout, QLabel
+from PySide6.QtCore import Qt
 
 class DashboardWorkspace(QWidget):
 
@@ -16,6 +17,24 @@ class DashboardWorkspace(QWidget):
 
         for column in range(self.columns):
             self.dashboardLayout.setColumnStretch(column, 1)
+        
+        self.emptyLabel =QLabel(
+            "No dashboard widgets\n\n"
+            "Conect a device or start a simulation.\n"
+            "Use + Add Widget to visualize your sensor data."
+        )
+
+        self.emptyLabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.emptyLabel.setStyleSheet("""
+            QLabel {
+                color: #888888;
+                font-size: 14px;
+                padding: 30px;
+            }
+        """)
+
+        self.refreshLayout()
 
     def registerWidget(self, widgetType, sensorName, widget):
         widgetId = f"{widgetType}:{sensorName}"
@@ -62,6 +81,16 @@ class DashboardWorkspace(QWidget):
         
         for r in range(self.dashboardLayout.rowCount()):
             self.dashboardLayout.setRowMinimumHeight(r, 0)
+
+        if not self.widgets:
+            self.dashboardLayout.addWidget(
+                self.emptyLabel, 0, 0, 1, self.columns
+            )
+
+            self.emptyLabel.show()
+            return
+        
+        self.emptyLabel.hide()
 
         occupiedCells = set()
 

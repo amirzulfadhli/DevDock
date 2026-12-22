@@ -12,8 +12,9 @@ def buildGraph(sensorName):
     graph.setLabel("left", displayName)
     graph.setLabel("bottom","Elapsed Time", units = "s")
     graph.showGrid(x = True, y = True)
+    graph.enableAutoRange(x = True, y = True)
 
-    curve = graph.plot()
+    curve = graph.plot(pen = pg.mkPen("#52c7ea", width = 2))
 
     return graph, curve
 
