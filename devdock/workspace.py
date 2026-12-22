@@ -109,8 +109,11 @@ class DashboardWorkspace(QWidget):
             for r in range(row, row + rowSpan):
                 for c in range(column, column + columnSpan):
                     occupiedCells.add((r,c))
-
+                    
     def swapWidgets(self, sourceId, targetId):
+        if not self.editMode:
+            return False
+
         if sourceId == targetId:
             return False
 
@@ -138,16 +141,16 @@ class DashboardWorkspace(QWidget):
         self.refreshLayout()
 
         return True
-
-        if not self.editMode:
-            return False
     
     def resizeWidget(self, widgetId, rowSpan, columnSpan):
+        if not self.editMode:
+            return False
+
         if widgetId not in self.widgets:
             return False
 
         rowSpan = max(1, min(3, rowSpan))
-        columSpan = max(1, min(self.columns, columnSpan))
+        columnSpan = max(1, min(self.columns, columnSpan))
 
         self.widgets[widgetId]["rowSpan"] = rowSpan
         self.widgets[widgetId]["columnSpan"] = columnSpan
@@ -155,9 +158,6 @@ class DashboardWorkspace(QWidget):
         self.refreshLayout()
 
         return True
-
-        if not self.editMode:
-            return False
 
     def canPlaceWidget(self, occupiedCells, row, column, rowSpan, columnSpan):
         if column + columnSpan > self.columns:
