@@ -36,14 +36,25 @@ connectButton.setEnabled(False)
 clearButton = QPushButton("Clear Monitor")
 refreshButton = QPushButton("Refresh Ports")
 simulationButton = QPushButton("Start Simulation")
+
+simulationSelector = QComboBox()
+
+simulationSelector.addItems([
+    "Environmental",
+    "Electrical",
+    "Distance",
+    "Motion",
+    "Light"
+])
+
 exportButton = QPushButton("Export Logs")
 resetStatsButton = QPushButton("Reset Statistics")
 resetGraphsButton = QPushButton("Reset Data")
 pauseGraphsButton = QPushButton("Pause Graphs")
-exportCsvButton = QPushButton("Export csv")
-clearRecordsButton = QPushButton("Clear csv DATA")
+exportCsvButton = QPushButton("Export CSV")
+clearRecordsButton = QPushButton("Clear CSV DATA")
 sensorManagerButton = QPushButton("Sensor Manager")
-addWidgetButton = QPushButton("+ AddWidget")
+addWidgetButton = QPushButton("+ Add Widget")
 editLayoutButton = QPushButton("Lock Layout")
 saveLayoutButton = QPushButton("Save Layout")
 loadLayoutButton = QPushButton("Load Layout")
@@ -243,7 +254,8 @@ def handleTelemetry(rawData):
 
 
 def generateTelemetry():
-    handleTelemetry(generateSampleMessage())
+    profile = simulationSelector.currentText()
+    handleTelemetry(generateSampleMessage(profile))
 
 telemetryTimer = QTimer()
 telemetryTimer.timeout.connect(generateTelemetry)
@@ -1534,6 +1546,7 @@ connectionLayout.addWidget(connectButton)
 
 actionLayout = QHBoxLayout()
 
+actionLayout.addWidget(simulationSelector)
 actionLayout.addWidget(simulationButton)
 actionLayout.addWidget(clearButton)
 actionLayout.addWidget(exportButton)
@@ -1675,6 +1688,7 @@ def disconnectSerial(status = "Status: Disconnected"):
         portSelector.setEnabled(True)
         baudSelector.setEnabled(True)
         refreshButton.setEnabled(True)
+        simulationSelector.setEnabled(True)
         simulationButton.setEnabled(True)
         sendButton.setEnabled(True)
 
@@ -1730,6 +1744,7 @@ def toggleConnection():
     portSelector.setEnabled(False)
     baudSelector.setEnabled(False)
     refreshButton.setEnabled(False)
+    simulationSelector.setEnabled(False)
     simulationButton.setEnabled(False)
     sendButton.setEnabled(True)
 
