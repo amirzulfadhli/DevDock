@@ -68,6 +68,42 @@ class TextTelemetry(unittest.TestCase):
         }
 
         self.assertEqual(extractNumericFields(data), data)
+
+    # create sensor history
+    def test_create_sensor_history(self):
+        histories = {}
+
+        updateSensorHistories(histories, {"voltage": 3.3}, 0)
+
+        self.assertEqual(histories["voltage"]["times"], [0])
+        self.assertEqual(histories["voltage"]["values"], [3.3])
+
+    # update sensor history
+    def test_update_sensor_history(self):
+        histories = {}
+
+        updateSensorHistories(histories, {"voltage": 3.3}, 0)
+        updateSensorHistories(histories, {"voltage": 3.0}, 1)
+
+        self.assertEqual(histories["voltage"]["times"], [0, 1])
+        self.assertEqual(histories["voltage"]["values"], [3.3, 3.0])
+
+    # history limit
+    def test_history_limit(self):
+        histories = {}
+
+        for i in range(65):
+            updateSensorHistories(histories, {"distance": i}, i)
         
+        history = histories["distance"]
+
+        self.assertEqual(len(history["times"]), 60)
+        self.assertEqual(len(history["values"]), 60)
+        self.assertEqual(history["values"][0], 5)
+        self.assertEqual(history["values"][-1], 64)
+        self.assertEqual(history["times"], list(range(5, 65)))
+
+    #
+
 if __name__ == "__main__":
     unittest.main()
