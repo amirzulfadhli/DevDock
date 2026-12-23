@@ -207,7 +207,6 @@ def recordTelemetry(timestamp, currentSample, numericFields):
     telemetryRecords.append(record)
 
 def handleTelemetry(rawData):
-    global sampleIndex
     global sessionStart
 
     timestamp = datetime.now().strftime("%H:%M:%S")
@@ -361,7 +360,6 @@ commandInput.setPlaceholderText("Enter serial command...")
 sendButton = QPushButton("Send")
 sendButton.setEnabled(False)
 
-sampleIndex = 0
 sessionStart = None
 
 graphsPaused = False
@@ -585,8 +583,6 @@ def updateGauge(sensorName, value):
     gauge.setValue(gaugeValue)
 
 def resetDashboardValues():
-    print("Resetting dashboard values")
-
     for cardInfo in numericCards.values():
         cardInfo["valueLabel"].setText("--")
 
@@ -902,21 +898,14 @@ def handleBoardSelection():
     boardInfoButton.setEnabled(False)
 
     if boardId is None:
-        print("No board selected")
         return
 
     board = getBoard(boardId)
 
     if board is None:
-        print("Board not found")
         return
 
     boardInfoButton.setEnabled(True)
-
-    print(f"Selected board: {board.name}")
-    print(f"Microcontroller: {board.microcontroller}")
-    print(f"Logic voltage: {board.logicVoltage}V")
-    print(f"Pin entries: {len(board.pins)}")
 
 boardSelector.currentIndexChanged.connect(handleBoardSelection)
     
@@ -1607,21 +1596,14 @@ def handleComponentSelection():
     componentInfoButton.setEnabled(False)
 
     if componentId is None:
-        print("No component selected")
         return
 
     component = getComponent(componentId)
 
     if component is None:
-        print("Unknown component")
         return
 
     componentInfoButton.setEnabled(True)
-
-    print("Selected component:", component.name)
-    print("Category:", component.category)
-    print("Protocol:", component.communicationProtocol)
-    print("Connection:", len(component.pins))
 
 componentSelector.currentIndexChanged.connect(handleComponentSelection)
 
@@ -1749,7 +1731,9 @@ def toggleConnection():
     sendButton.setEnabled(True)
 
     if portSelector.currentData() == "loop://":
-        testData = '{"temperature": 28.5, "humidity": 65, "status": "OK"}\n'
+        testData = generateSampleMessage(
+            simulationSelector.currentText()
+        ) + "\n"
         serialConnection.write(testData.encode("utf-8"))
 
 def sendCommand():
@@ -1772,12 +1756,6 @@ def sendCommand():
 sendButton.clicked.connect(sendCommand)
 commandInput.returnPressed.connect(sendCommand)
 connectButton.clicked.connect(toggleConnection)
-
-
-print(processMessage('{"temperature": 28.5}'))
-print(processMessage("hello"))
-print(processMessage('{"temperature": 28.5'))
-
 
 window.show()
 sys.exit(app.exec())

@@ -132,9 +132,6 @@ class DashboardWorkspace(QWidget):
                 columnSpan
             )
 
-            print("Grid position:", row, column)
-            print("Grid span:", rowSpan, columnSpan)
-
             for r in range(row, row + rowSpan):
                 for c in range(column, column + columnSpan):
                     occupiedCells.add((r,c))

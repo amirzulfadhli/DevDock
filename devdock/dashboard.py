@@ -77,7 +77,7 @@ def buildGauge(sensorName, minimum = 0, maximum = 100):
     valueLabel = QLabel("--")
     valueLabel.setAlignment(Qt.AlignmentFlag.AlignCenter)
     valueLabel.setStyleSheet(
-        "font-size: 28px; font weight: bold;"
+        "font-size: 28px; font-weight: bold;"
     )
 
     gauge = QProgressBar()

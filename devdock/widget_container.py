@@ -56,7 +56,7 @@ class DashboardWidget(QFrame):
             QPushButton {
                 background-color: transparent;
                 color: white;
-                border: non;
+                border: none;
                 font-size: 20px    
             }
             QPushButton:hover {
