@@ -3,7 +3,6 @@ import json
 import random
 import serial
 import time
-import csv
 import pyqtgraph as pg
 from PySide6.QtWidgets import QApplication, QMainWindow, QLabel, QComboBox, QPushButton, QWidget, QVBoxLayout, QTextEdit, QHBoxLayout, QGridLayout, QLineEdit, QFileDialog, QMessageBox, QScrollArea, QMenu, QInputDialog, QProgressBar, QFormLayout, QDialog, QTableWidget, QTableWidgetItem, QAbstractItemView, QHeaderView
 from PySide6.QtCore import Qt, QTimer, QPoint
@@ -20,6 +19,7 @@ from devdock.configuration import saveConfiguration, loadConfiguration
 from devdock.hardware.boards import getAvailableBoards, getBoard
 from devdock.hardware.components import getAvailableComponents, getComponent
 from devdock.hardware.compatibility import findPinsForComponentConnection, getElectricalWarnings, summarizeComponentCompatibility, recommendComponentPins
+from devdock.csv_export import recordTelemetry, writeTelemetryCSV
 
 app = QApplication(sys.argv)
 
@@ -192,20 +192,6 @@ def updateDynamicGraphs():
         graphInfo["curve"].setData(times, values)
         graphInfo["graph"].enableAutoRange(x = True, y = True)
 
-def recordTelemetry(timestamp, currentSample, numericFields):
-    if not numericFields:
-        return
-    
-    record = {
-        "timestamp": timestamp,
-        "elapsed": currentSample
-    }
-
-    for sensorName, value in numericFields.items():
-        record[f"sensor:{sensorName}"] = value
-    
-    telemetryRecords.append(record)
-
 def handleTelemetry(rawData):
     global sessionStart
 
@@ -231,7 +217,7 @@ def handleTelemetry(rawData):
 
         updateDynamicGraphs()
 
-        recordTelemetry(timestamp, currentSample, numericFields)
+        recordTelemetry(telemetryRecords, timestamp, currentSample, numericFields)
     
     messageCounts["total"] += 1
     messageCounts[messageType] += 1
@@ -271,16 +257,6 @@ def toggleSimulation():
 
 simulationButton.clicked.connect(toggleSimulation)
 
-def getTelemetryColumns():
-    fieldnames = ["timestamp", "elapsed"]
-
-    for record in telemetryRecords:
-        for key in record:
-            if key not in fieldnames:
-                fieldnames.append(key)
-
-    return fieldnames
-
 def exportTelemetryCSV():
     if not telemetryRecords:
         QMessageBox.warning(
@@ -299,18 +275,9 @@ def exportTelemetryCSV():
 
     if not filePath:
         return
-    
-    fieldnames = getTelemetryColumns()
 
     try:
-        with open(filePath, "w", newline = "", encoding = "utf-8-sig") as file:
-            writer = csv.DictWriter(
-                file,
-                fieldnames = fieldnames
-            )
-
-            writer.writeheader()
-            writer.writerows(telemetryRecords)
+        writeTelemetryCSV(filePath, telemetryRecords)
 
         QMessageBox.information(
             window,
