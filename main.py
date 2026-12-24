@@ -157,36 +157,26 @@ def resetGraphs():
     for graphInfo in dynamicGraphs.values():
         graphInfo["curve"].setData([], [])
     
-    resetDashboardValues()
+    dashboardManager.resetDashboardValues()
         
 resetGraphsButton.clicked.connect(resetGraphs)
 
 sensorHistories = {}
 
-def updateNumericWidgets(numericFields):
-    for sensorName, value in numericFields.items():
-        updateGauge(sensorName, value)
+def resetDashboardLayout():
+    if not dashboardWorkspace.editMode:
+        return
 
-        if sensorName in numericCards:
-            numericCards[sensorName]["valueLabel"].setText(
-                f"{value:.2f}"
-            )
+    confirmation = QMessageBox.question(
+        window,
+        "Reset Dashboard Layout",
+        "Remove all customizable dashboard widgets?"
+    )
 
-def updateDynamicGraphs():
-    if graphsPaused:
+    if confirmation  != QMessageBox.StandardButton.Yes:
         return
     
-    for sensorName, graphInfo in dynamicGraphs.items():
-        history = sensorHistories.get(sensorName)
-
-        if not history or not history["values"]:
-            continue
-
-        times = history["times"]
-        values= history["values"]
-
-        graphInfo["curve"].setData(times, values)
-        graphInfo["graph"].enableAutoRange(x = True, y = True)
+    dashboardManager.clearDashboardLayout()
 
 def handleTelemetry(rawData):
     global sessionStart
@@ -203,7 +193,7 @@ def handleTelemetry(rawData):
 
         numericFields = extractNumericFields(parseData)
 
-        updateNumericWidgets(numericFields)
+        dashboardManager.updateNumericWidgets(numericFields)
         
         updateSensorHistories(
             sensorHistories,
@@ -211,7 +201,7 @@ def handleTelemetry(rawData):
             currentSample
         )
 
-        updateDynamicGraphs()
+        dashboardManager.updateDynamicGraphs()
 
         recordTelemetry(telemetryRecords, timestamp, currentSample, numericFields)
     
@@ -302,16 +292,14 @@ def clearTelemetryRecords():
 clearRecordsButton.clicked.connect(clearTelemetryRecords)
 
 def toggleGraphsPause():
-    global graphsPaused
+    dashboardManager.graphsPaused = not dashboardManager.graphsPaused
 
-    graphsPaused = not graphsPaused
-
-    if graphsPaused:
+    if dashboardManager.graphsPaused:
         pauseGraphsButton.setText("Resume Graphs")
     else:
         pauseGraphsButton.setText("Pause Graphs")
 
-        updateDynamicGraphs()
+        dashboardManager.updateDynamicGraphs()
 
 pauseGraphsButton.clicked.connect(toggleGraphsPause)
 
@@ -324,102 +312,6 @@ sendButton = QPushButton("Send")
 sendButton.setEnabled(False)
 
 sessionStart = None
-
-graphsPaused = False
-
-def clearDashboardLayout():
-    if not dashboardWorkspace.editMode:
-        return False
-
-    for sensorName in list(numericCards.keys()):
-        dashboardManager.removeNumericCard(sensorName)
-    
-    for sensorName in list(dynamicGraphs.keys()):
-        dashboardManager.removeLineGraph(sensorName)
-
-    for sensorName in list(gaugeWidgets.keys()):
-        dashboardManager.removeGauge(sensorName)
-
-    return True
-
-def restoreDashboardLayout(configuration):
-    if not dashboardWorkspace.editMode:
-        return False
-
-    clearDashboardLayout()
-
-    for widgetInfo in configuration["widgets"]:
-        widgetId = widgetInfo["id"]
-        widgetType = widgetInfo["type"]
-        sensorName = widgetInfo["sensor"]
-        rowSpan = widgetInfo["rowSpan"]
-        columnSpan = widgetInfo["columnSpan"]
-
-        if widgetType == "numeric":
-            dashboardManager.createNumericCard(sensorName)
-
-        elif widgetType == "gauge":
-            dashboardManager.createGauge(sensorName)
-
-        elif widgetType == "graph":
-            graph = dashboardManager.createSensorGraph(sensorName)
-
-            container = DashboardWidget(
-                widgetId,
-                sensorName.replace("_", " ").title(),
-                graph
-            )
-
-            dashboardWorkspace.registerWidget("graph", sensorName, container)
-        
-        dashboardWorkspace.resizeWidget(
-            widgetId, rowSpan, columnSpan
-        )
-
-        if sensorName in sensorHistories:
-            history = sensorHistories[sensorName]
-
-            if history["values"]:
-                latestValue = history["values"][-1]
-
-                if widgetType == "numeric":
-                    numericCards[sensorName]["valueLabel"].setText(
-                        f"{latestValue:.2f}"
-                    )
-
-                elif widgetType == "gauge":
-                    updateGauge(sensorName, latestValue)
-
-                elif widgetType == "graph":
-                    dynamicGraphs[sensorName]["curve"].setData(
-                        history["times"],
-                        history["values"]
-                    )
-    
-    return True
-
-def updateGauge(sensorName, value):
-    if sensorName not in gaugeWidgets:
-        return
-
-    gaugeInfo = gaugeWidgets[sensorName]
-    gaugeInfo["valueLabel"].setText(f"{value:.2f}")
-
-    gauge = gaugeInfo["gauge"]
-
-    gaugeValue = max(gauge.minimum(), min(gauge.maximum(), int(value)))
-
-    gauge.setValue(gaugeValue)
-
-def resetDashboardValues():
-    for cardInfo in numericCards.values():
-        cardInfo["valueLabel"].setText("--")
-
-    for gaugeInfo in gaugeWidgets.values():
-        gaugeInfo["valueLabel"].setText("--")
-
-        gauge = gaugeInfo["gauge"]
-        gauge.reset()
 
 def showSensorManager():
     menu = QMenu(window)
@@ -439,7 +331,7 @@ def showSensorManager():
         action.setChecked(
             not dashboardWorkspace.getWidget(
                 f"graph:{sensorName}"
-            )["widget".isHidden()]
+            )["widget"].isHidden()
         )
 
         action.triggered.connect(
@@ -570,7 +462,7 @@ def addGauge():
         history = sensorHistories.get(sensorName)
 
         if history and history["values"]:
-            updateGauge(sensorName, history["values"][-1])
+            dashboardManager.updateGauge(sensorName, history["values"][-1])
 
 def showAddWidgetMenu():
     menu = QMenu(window)
@@ -653,7 +545,7 @@ def loadDashboardLayout():
         if confirmation != QMessageBox.StandardButton.Yes:
             return
         
-        if restoreDashboardLayout(configuration):
+        if dashboardManager.restoreDashboardLayout(configuration):
             QMessageBox.information(
                 window,
                 "Layout Loaded",
@@ -669,20 +561,7 @@ def loadDashboardLayout():
 
 loadLayoutButton.clicked.connect(loadDashboardLayout)
 
-def resetDashboardLayout():
-    if not dashboardWorkspace.editMode:
-        return
 
-    confirmation = QMessageBox.question(
-        window,
-        "Reset Dashboard Layout",
-        "Remove all customizable dashboard widgets?"
-    )
-
-    if confirmation  != QMessageBox.StandardButton.Yes:
-        return
-    
-    clearDashboardLayout()
 
 resetLayoutButton.clicked.connect(resetDashboardLayout)
 
