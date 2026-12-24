@@ -22,6 +22,7 @@ from devdock.hardware.compatibility import findPinsForComponentConnection, getEl
 from devdock.csv_export import recordTelemetry, writeTelemetryCSV
 from devdock.board_panel import showBoardInfo
 from devdock.component_panel import showComponentInfo
+from devdock.dashboard_manager import DashboardManager
 
 app = QApplication(sys.argv)
 
@@ -62,8 +63,6 @@ saveLayoutButton = QPushButton("Save Layout")
 loadLayoutButton = QPushButton("Load Layout")
 resetLayoutButton = QPushButton("Reset Layout")
 boardInfoButton = QPushButton("Board Info")
-
-graphsPaused = False
 
 baudSelector = QComboBox()
 baudSelector.addItems(["9600", "19200", "38400", "57600", "115200"])
@@ -150,7 +149,7 @@ def resetStatistics():
 resetStatsButton.clicked.connect(resetStatistics)
 
 def resetGraphs():
-    global sessiontStart
+    global sessionStart
 
     sessionStart = None 
     sensorHistories.clear()
@@ -180,11 +179,6 @@ def updateDynamicGraphs():
     for sensorName, graphInfo in dynamicGraphs.items():
         history = sensorHistories.get(sensorName)
 
-        # if history and history["values"]:
-        #     graphInfo["curve"].setData(
-        #         history["times"],
-        #         history["values"]
-        #     )
         if not history or not history["values"]:
             continue
 
@@ -333,152 +327,18 @@ sessionStart = None
 
 graphsPaused = False
 
-dynamicGraphs = {}
-numericCards = {}
-gaugeWidgets = {}
-
-def createSensorGraph(sensorName):
-    graph, curve = buildGraph(sensorName)
-
-    plotMenu = graph.getPlotItem().getViewBox().getMenu(None)
-
-    hideAction = plotMenu.addAction("Hide Graph")
-    hideAction.triggered.connect(
-        lambda: hideSensorGraph(sensorName)
-    )
-
-    dynamicGraphs[sensorName] = {
-        "graph": graph,
-        "curve": curve
-    }
-
-    menu = graph.getPlotItem().getViewBox().getMenu(None)
-
-    removeAction = menu.addAction("RemoveGraph")
-    removeAction.triggered.connect(lambda: removeLineGraph(sensorName))
-
-    return graph
-
-def hideSensorGraph(sensorName):
-    if not dashboardWorkspace.editMode:
-        return
-
-    widgetInfo = dashboardWorkspace.getWidget(
-        f"graph:{sensorName}"
-    )
-
-    if widgetInfo is not None:
-        widgetInfo["widget"].hide()
-
-def removeLineGraph(sensorName):
-    if sensorName not in dynamicGraphs:
-        return
-
-    dynamicGraphs.pop(sensorName)
-
-    widgetId = f"graph:{sensorName}"
-
-    dashboardWorkspace.unregisterWidget(widgetId)
-
-def createNumericCard(sensorName):
-    card, valueLabel = buildNumericCard(sensorName)
-
-    card.setContextMenuPolicy(
-        Qt.ContextMenuPolicy.CustomContextMenu
-    )
-
-    def showCardMenu(position):
-        menu = QMenu(card)
-
-        removeAction = menu.addAction("Remove Card")
-
-        selectedAction = menu.exec(
-            card.mapToGlobal(position)
-        )
-
-        if selectedAction == removeAction:
-            removeNumericCard(sensorName)
-        
-    card.customContextMenuRequested.connect(showCardMenu)
-
-    widgetId = f"numeric:{sensorName}"
-
-    container = DashboardWidget(
-        widgetId,
-        sensorName.replace("_"," ").title(),
-        card
-    )
-
-    dashboardWorkspace.registerWidget(
-        "numeric",
-        sensorName,
-        container
-    )
-
-    numericCards[sensorName] = {
-        "card": card,
-        "valueLabel": valueLabel
-    }
-
-def createGauge(sensorName):
-    card, valueLabel, gauge = buildGauge(sensorName)
-
-    card.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
-
-    def showGaugeMenu(position):
-        menu = QMenu(card)
-
-        removeAction = menu.addAction("Remove Gauge")
-
-        selectedAction = menu.exec(card.mapToGlobal(position))
-
-        if selectedAction == removeAction:
-            removeGauge(sensorName)
-        
-    card.customContextMenuRequested.connect(showGaugeMenu)
-
-    widgetId = f"gauge:{sensorName}"
-
-    container = DashboardWidget(
-        widgetId,
-        sensorName.replace("_", " ").title(),
-        card
-    )
-
-    dashboardWorkspace.registerWidget(
-        "gauge",
-        sensorName,
-        container
-    )
-
-    gaugeWidgets[sensorName] ={
-        "card": card,
-        "valueLabel": valueLabel,
-        "gauge": gauge
-    }
-
-def removeGauge(sensorName):
-    if sensorName not in gaugeWidgets:
-        return
-    
-    gaugeWidgets.pop(sensorName)
-
-    widgetId = f"gauge:{sensorName}"
-
-    dashboardWorkspace.unregisterWidget(widgetId)
-
 def clearDashboardLayout():
     if not dashboardWorkspace.editMode:
         return False
 
     for sensorName in list(numericCards.keys()):
-        removeNumericCard(sensorName)
+        dashboardManager.removeNumericCard(sensorName)
     
     for sensorName in list(dynamicGraphs.keys()):
-        removeLineGraph(sensorName)
+        dashboardManager.removeLineGraph(sensorName)
 
     for sensorName in list(gaugeWidgets.keys()):
-        removeGauge(sensorName)
+        dashboardManager.removeGauge(sensorName)
 
     return True
 
@@ -496,13 +356,13 @@ def restoreDashboardLayout(configuration):
         columnSpan = widgetInfo["columnSpan"]
 
         if widgetType == "numeric":
-            createNumericCard(sensorName)
+            dashboardManager.createNumericCard(sensorName)
 
         elif widgetType == "gauge":
-            createGauge(sensorName)
+            dashboardManager.createGauge(sensorName)
 
         elif widgetType == "graph":
-            graph = createSensorGraph(sensorName)
+            graph = dashboardManager.createSensorGraph(sensorName)
 
             container = DashboardWidget(
                 widgetId,
@@ -524,7 +384,7 @@ def restoreDashboardLayout(configuration):
 
                 if widgetType == "numeric":
                     numericCards[sensorName]["valueLabel"].setText(
-                        f"{latestvalue:.2f}"
+                        f"{latestValue:.2f}"
                     )
 
                 elif widgetType == "gauge":
@@ -561,19 +421,6 @@ def resetDashboardValues():
         gauge = gaugeInfo["gauge"]
         gauge.reset()
 
-def removeNumericCard(sensorName):
-    if not dashboardWorkspace.editMode:
-        return 
-
-    if sensorName not in numericCards:
-        return
-
-    numericCards.pop(sensorName)
-
-    widgetId = f"numeric:{sensorName}"
-
-    dashboardWorkspace.unregisterWidget(widgetId)
-
 def showSensorManager():
     menu = QMenu(window)
 
@@ -591,8 +438,8 @@ def showSensorManager():
         action.setCheckable(True)
         action.setChecked(
             not dashboardWorkspace.getWidget(
-                f"graph:{sensorname}"
-            )["widget".isHidden]
+                f"graph:{sensorName}"
+            )["widget".isHidden()]
         )
 
         action.triggered.connect(
@@ -634,7 +481,7 @@ def addNumericCard():
     )
 
     if accepted and sensorName:
-        createNumericCard(sensorName)
+        dashboardManager.createNumericCard(sensorName)
 
         history = sensorHistories[sensorName]
 
@@ -670,7 +517,7 @@ def addLineGraph():
     )
 
     if accepted and sensorName:
-        graph = createSensorGraph(sensorName)
+        graph = dashboardManager.createSensorGraph(sensorName)
 
         widgetId = f"graph:{sensorName}"
 
@@ -704,7 +551,7 @@ def addGauge():
         QMessageBox.information(
             window,
             "Add Gauge",
-            "No avaialable sensors detected"
+            "No available sensors detected"
         )
         return
 
@@ -718,7 +565,7 @@ def addGauge():
     )
 
     if accepted and sensorName:
-        createGauge(sensorName)
+        dashboardManager.createGauge(sensorName)
 
         history = sensorHistories.get(sensorName)
 
@@ -765,7 +612,7 @@ def saveDashboardLayout():
 
         saveConfiguration(filePath, configuration)
 
-        QMessageBoxx.information(
+        QMessageBox.information(
             window,
             "Layout Saved",
             "Dashboard layout saved successfully"
@@ -1008,6 +855,15 @@ graphContainerLayout = QVBoxLayout()
 
 graphLayout = QHBoxLayout()
 dashboardWorkspace = DashboardWorkspace()
+
+dashboardManager = DashboardManager (
+    dashboardWorkspace,
+    sensorHistories
+)
+
+dynamicGraphs = dashboardManager.dynamicGraphs
+numericCards = dashboardManager.numericCards
+gaugeWidgets = dashboardManager.gaugeWidgets
 
 graphContainerLayout.addWidget(dashboardWorkspace)
 
