@@ -15,7 +15,7 @@ def recordTelemetry(records, timestamp, currentSample, numericFields):
     records.append(record)
 
 def getTelemetryColumns(records):
-    fieldnames = ["tiemstamp", "elapsed"]
+    fieldnames = ["timestamp", "elapsed"]
 
     for record in records:
         for key in record:

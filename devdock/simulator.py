@@ -27,7 +27,7 @@ def generateSampleMessage(profile = "Environmental"):
     # motion
     elif profile == "Motion":
         data = {
-            "acceleration_X": round(random.uniform(-2, 2), 2),
+            "acceleration_x": round(random.uniform(-2, 2), 2),
             "acceleration_y": round(random.uniform(-2, 2), 2),
             "acceleration_z": round(random.uniform(-2, 2), 2),
         }
