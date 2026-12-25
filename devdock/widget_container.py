@@ -169,6 +169,18 @@ class DashboardWidget(QFrame):
         squareAction.triggered.connect(
             lambda: self.requestResize(2, 2)
         )
+        menu.addAction("2 x 3").triggered.connect(
+            lambda: self.requestResize(2, 3)
+        )
+        menu.addAction("3 x 1").triggered.connect(
+            lambda: self.requestResize(3, 1)
+        )
+        menu.addAction("3 x 2").triggered.connect(
+            lambda: self.requestResize(3, 2)
+        )
+        menu.addAction("3 x 3").triggered.connect(
+            lambda: self.requestResize(3, 3)
+        )
 
         menu.exec(
             self.resizeButton.mapToGlobal(
