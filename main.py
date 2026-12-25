@@ -23,6 +23,7 @@ from devdock.csv_export import recordTelemetry, writeTelemetryCSV
 from devdock.board_panel import showBoardInfo
 from devdock.component_panel import showComponentInfo
 from devdock.dashboard_manager import DashboardManager
+from devdock.dashboard_controls import DashboardControls
 
 app = QApplication(sys.argv)
 
@@ -313,178 +314,6 @@ sendButton.setEnabled(False)
 
 sessionStart = None
 
-def showSensorManager():
-    menu = QMenu(window)
-
-    if not dynamicGraphs:
-        action = menu.addAction("No dynamic sensors detected")
-        action.setEnabled(False)
-
-    for sensorName, graphInfo in dynamicGraphs.items():
-        graph = graphInfo["graph"]
-
-        action = menu.addAction(
-            sensorName.replace("_", " ").title()
-        )
-
-        action.setCheckable(True)
-        action.setChecked(
-            not dashboardWorkspace.getWidget(
-                f"graph:{sensorName}"
-            )["widget"].isHidden()
-        )
-
-        action.triggered.connect(
-            lambda checked, w = dashboardWorkspace.getWidget(
-                f"graph:{sensorName}"
-            )["widget"]: w.setVisible(checked)
-        )
-
-    menu.exec(
-        sensorManagerButton.mapToGlobal(
-            QPoint(0, sensorManagerButton.height())
-        )
-    )
-
-sensorManagerButton.clicked.connect(showSensorManager)
-
-def addNumericCard():
-    availableSensors = [
-        sensorName
-        for sensorName in sensorHistories
-        if sensorName not in numericCards
-    ]
-
-    if not availableSensors:
-        QMessageBox.information(
-            window,
-            "Add Numeric Card",
-            "No available sensors detected"
-        )
-        return
-
-    sensorName, accepted = QInputDialog.getItem(
-        window,
-        "Add Numeric Card",
-        "Select a sensor:",
-        availableSensors,
-        0,
-        False
-    )
-
-    if accepted and sensorName:
-        dashboardManager.createNumericCard(sensorName)
-
-        history = sensorHistories[sensorName]
-
-        if history["values"]:
-            value = history["values"][-1]
-
-            numericCards[sensorName]["valueLabel"].setText(
-                f"{value:.2f}"
-            )
-
-def addLineGraph():
-    availableSensors = [
-        sensorName
-        for sensorName in sensorHistories
-        if sensorName not in dynamicGraphs
-    ]
-
-    if not availableSensors:
-        QMessageBox.information(
-            window,
-            "Add Line Graph",
-            "No available sensors detected"
-        )
-        return
-
-    sensorName, accepted = QInputDialog.getItem(
-        window,
-        "Add Line Graph",
-        "Select a sensor:",
-        availableSensors,
-        0,
-        False
-    )
-
-    if accepted and sensorName:
-        graph = dashboardManager.createSensorGraph(sensorName)
-
-        widgetId = f"graph:{sensorName}"
-
-        container = DashboardWidget(
-            widgetId,
-            sensorName.replace("_", " ").title(),
-            graph
-        )
-
-        dashboardWorkspace.registerWidget(
-            "graph",
-            sensorName,
-            container
-        )
-
-        history = sensorHistories[sensorName]
-
-        dynamicGraphs[sensorName]["curve"].setData(
-            history["times"],
-            history["values"]
-        )
-
-def addGauge():
-    availableSensors = [
-        sensorName
-        for sensorName in sensorHistories
-        if sensorName not in gaugeWidgets
-    ]
-
-    if not availableSensors:
-        QMessageBox.information(
-            window,
-            "Add Gauge",
-            "No available sensors detected"
-        )
-        return
-
-    sensorName, accepted = QInputDialog.getItem(
-        window,
-        "Add Gauge",
-        "Select a sensor:",
-        availableSensors,
-        0,
-        False
-    )
-
-    if accepted and sensorName:
-        dashboardManager.createGauge(sensorName)
-
-        history = sensorHistories.get(sensorName)
-
-        if history and history["values"]:
-            dashboardManager.updateGauge(sensorName, history["values"][-1])
-
-def showAddWidgetMenu():
-    menu = QMenu(window)
-
-    graphAction = menu.addAction("Line Graph")
-    graphAction.triggered.connect(addLineGraph)
-
-    numericAction = menu.addAction("Numeric Card")
-    numericAction.triggered.connect(addNumericCard)
-
-    gaugeAction = menu.addAction("Gauge")
-    gaugeAction.triggered.connect(addGauge)
-
-
-    menu.addAction("Control Button")
-
-    menu.exec(
-        addWidgetButton.mapToGlobal(
-            QPoint(0, addWidgetButton.height())
-        )
-    )
-
 def saveDashboardLayout():
     filePath, _ = QFileDialog.getSaveFileName(
         window,
@@ -627,8 +456,6 @@ def openComponentInfo():
 
     showComponentInfo(window, component, selectedBoard)
 
-addWidgetButton.clicked.connect(showAddWidgetMenu)
-
 telemetryRecords = []
 
 connectionLayout = QHBoxLayout()
@@ -738,6 +565,19 @@ dashboardWorkspace = DashboardWorkspace()
 dashboardManager = DashboardManager (
     dashboardWorkspace,
     sensorHistories
+)
+
+dashboardControls = DashboardControls (
+    window,
+    dashboardManager
+)
+
+sensorManagerButton.clicked.connect (
+    lambda: dashboardControls.showSensorManager(sensorManagerButton)
+)
+
+addWidgetButton.clicked.connect (
+    lambda: dashboardControls.showAddWidgetMenu(addWidgetButton)
 )
 
 dynamicGraphs = dashboardManager.dynamicGraphs
