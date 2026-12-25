@@ -181,3 +181,90 @@ class DashboardControls:
                 QPoint(0, button.height())
             )
         )
+
+    def saveDashboardLayout(self):
+        filePath, _ = QFileDialog.getSaveFileName(
+            self.parent,
+            "Save Dashboard Layout",
+            "dashboard.json",
+            "JSON Files (*.json)"
+        )
+
+        if not filePath:
+            return
+        
+        if not filePath.lower().endswith(".json"):
+            filePath += ".json"
+
+        try:
+            configuration = self.manager.workspace.exportConfiguration()
+
+            saveConfiguration(filePath, configuration)
+
+            QMessageBox.information(
+                self.parent,
+                "Layout Saved",
+                "Dashboard layout saved successfully"
+            )
+        
+        except OSError as error:
+            QMessageBox.critical(
+                self.parent,
+                "Save Failed",
+                str(error)
+            )
+
+    def loadDashboardLayout(self):
+        if not self.manager.workspace.editMode:
+            return
+
+        filePath, _ = QFileDialog.getOpenFileName(
+            self.parent,
+            "Load Dashboard Layout",
+            "",
+            "JSON Files (*.json)"
+        )
+
+        if not filePath:
+            return
+
+        try:
+            configuration = loadConfiguration(filePath)
+
+            confirmation = QMessageBox.question(
+                self.parent,
+                "Load Layout",
+                "Replace the current dashboard layout"
+            )
+
+            if confirmation != QMessageBox.StandardButton.Yes:
+                return
+            
+            if self.manager.restoreDashboardLayout(configuration):
+                QMessageBox.information(
+                    self.parent,
+                    "Layout Loaded",
+                    "Dashboard layout loaded successfully"
+                )
+        
+        except (OSError, ValueError) as error:
+            QMessageBox.critical(
+                self.parent,
+                "Load Failed",
+                str(error)
+            )
+
+    def resetDashboardLayout(self):
+        if not self.manager.workspace.editMode:
+            return
+
+        confirmation = QMessageBox.question(
+            self.parent,
+            "Reset Dashboard Layout",
+            "Remove all customizable dashboard widgets?"
+        )
+
+        if confirmation  != QMessageBox.StandardButton.Yes:
+            return
+        
+        self.manager.clearDashboardLayout()

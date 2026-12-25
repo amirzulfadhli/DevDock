@@ -164,21 +164,6 @@ resetGraphsButton.clicked.connect(resetGraphs)
 
 sensorHistories = {}
 
-def resetDashboardLayout():
-    if not dashboardWorkspace.editMode:
-        return
-
-    confirmation = QMessageBox.question(
-        window,
-        "Reset Dashboard Layout",
-        "Remove all customizable dashboard widgets?"
-    )
-
-    if confirmation  != QMessageBox.StandardButton.Yes:
-        return
-    
-    dashboardManager.clearDashboardLayout()
-
 def handleTelemetry(rawData):
     global sessionStart
 
@@ -313,86 +298,6 @@ sendButton = QPushButton("Send")
 sendButton.setEnabled(False)
 
 sessionStart = None
-
-def saveDashboardLayout():
-    filePath, _ = QFileDialog.getSaveFileName(
-        window,
-        "Save Dashboard Layout",
-        "dashboard.json",
-        "JSON Files (*.json)"
-    )
-
-    if not filePath:
-        return
-    
-    if not filePath.lower().endswith(".json"):
-        filePath += ".json"
-
-    try:
-        configuration = dashboardWorkspace.exportConfiguration()
-
-        saveConfiguration(filePath, configuration)
-
-        QMessageBox.information(
-            window,
-            "Layout Saved",
-            "Dashboard layout saved successfully"
-        )
-    
-    except OSError as error:
-        QMessageBox.critical(
-            window,
-            "Save Failed",
-            str(error)
-        )
-    
-saveLayoutButton.clicked.connect(saveDashboardLayout)
-
-def loadDashboardLayout():
-    if not dashboardWorkspace.editMode:
-        return
-
-    filePath, _ = QFileDialog.getOpenFileName(
-        window,
-        "Load Dashboard Layout",
-        "",
-        "JSON Files (*.json)"
-    )
-
-    if not filePath:
-        return
-
-    try:
-        configuration = loadConfiguration(filePath)
-
-        confirmation = QMessageBox.question(
-            window,
-            "Load Layout",
-            "Replace the current dashboard layout"
-        )
-
-        if confirmation != QMessageBox.StandardButton.Yes:
-            return
-        
-        if dashboardManager.restoreDashboardLayout(configuration):
-            QMessageBox.information(
-                window,
-                "Layout Loaded",
-                "Dashboard layout loaded successfully"
-            )
-    
-    except (OSError, ValueError) as error:
-        QMessageBox.critical(
-            window,
-            "Load Failed",
-            str(error)
-        )
-
-loadLayoutButton.clicked.connect(loadDashboardLayout)
-
-
-
-resetLayoutButton.clicked.connect(resetDashboardLayout)
 
 def toggleEditMode():
     enabled = not dashboardWorkspace.editMode
@@ -578,6 +483,18 @@ sensorManagerButton.clicked.connect (
 
 addWidgetButton.clicked.connect (
     lambda: dashboardControls.showAddWidgetMenu(addWidgetButton)
+)
+
+saveLayoutButton.clicked.connect (
+    dashboardControls.saveDashboardLayout
+)
+
+loadLayoutButton.clicked.connect (
+    dashboardControls.loadDashboardLayout
+)
+
+resetLayoutButton.clicked.connect (
+    dashboardControls.resetDashboardLayout
 )
 
 dynamicGraphs = dashboardManager.dynamicGraphs
