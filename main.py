@@ -84,14 +84,14 @@ def exportLogs():
 
     if not logText.strip():
         return
-    
+
     filePath, _ = QFileDialog.getSaveFileName(
         window, "Export Serial Logs", "devdock-logs.txt", "Text File (*.txt)"
     )
 
     if not filePath:
         return
-    
+
     try:
         with open(filePath, "w", encoding = "utf-8") as file:
             file.write(logText)
@@ -157,14 +157,14 @@ resetStatsButton.clicked.connect(resetStatistics)
 def resetGraphs():
     global sessionStart
 
-    sessionStart = None 
+    sessionStart = None
     sensorHistories.clear()
 
     for graphInfo in dashboardManager.dynamicGraphs.values():
         graphInfo["curve"].setData([], [])
-    
+
     dashboardManager.resetDashboardValues()
-        
+
 resetGraphsButton.clicked.connect(resetGraphs)
 
 sensorHistories = {}
@@ -185,7 +185,7 @@ def handleTelemetry(rawData):
         numericFields = extractNumericFields(parseData)
 
         dashboardManager.updateNumericWidgets(numericFields)
-        
+
         updateSensorHistories(
             sensorHistories,
             numericFields,
@@ -195,7 +195,7 @@ def handleTelemetry(rawData):
         dashboardManager.updateDynamicGraphs()
 
         recordTelemetry(telemetryRecords, timestamp, currentSample, numericFields)
-    
+
     messageCounts["total"] += 1
     messageCounts[messageType] += 1
 
@@ -261,16 +261,16 @@ def exportTelemetryCSV():
             "Export Complete",
             "Telemetry exported successfully"
         )
-    
+
     except OSError as error:
         QMessageBox.warning(window, "Export Failed", str(error))
-    
+
 exportCsvButton.clicked.connect(exportTelemetryCSV)
 
 def clearTelemetryRecords():
     if not telemetryRecords:
         return
-    
+
     confirm = QMessageBox.question(
         window,
         "Clear History",
@@ -342,7 +342,7 @@ def handleBoardSelection():
     boardInfoButton.setEnabled(True)
 
 boardSelector.currentIndexChanged.connect(handleBoardSelection)
-    
+
 editLayoutButton.clicked.connect(toggleEditMode)
 
 def openBoardInfo():
@@ -358,7 +358,7 @@ def openComponentInfo():
 
     if componentId is None:
         return
-    
+
     component = getComponent(componentId)
 
     boardId = boardSelector.currentData()
@@ -547,11 +547,11 @@ def disconnectSerial(status = "Status: Disconnected"):
 def readSerialData():
     if serialConnection is None:
         return
-    
+
     if not serialConnection.is_open:
         disconnectSerial("Status: Connection Lost")
         return
-    
+
     try:
         messages = readAvailableLines(serialConnection, readBuffer)
 
@@ -559,10 +559,10 @@ def readSerialData():
         serialMonitor.append(f"[ERROR] {error}")
         disconnectSerial("Status: Read Error")
         return
-    
+
     for message  in messages:
         handleTelemetry(message)
-    
+
 serialReadTimer.timeout.connect(readSerialData)
 
 def toggleConnection():
@@ -571,19 +571,19 @@ def toggleConnection():
     if serialConnection is not None:
         disconnectSerial()
         return
-    
+
     try:
         serialConnection = openSerialConnection(
            portSelector.currentData(),
            int(baudSelector.currentText())
         )
-    
+
     except (serial.SerialException, OSError, ValueError) as error:
         serialConnection = None
         statusLabel.setText("Status: Connection Failed")
         serialMonitor.append(f"[ERROR] {error}")
         return
-    
+
     if telemetryTimer.isActive():
         telemetryTimer.stop()
         simulationButton.setText("Start simulation")
@@ -609,7 +609,7 @@ def toggleConnection():
 def sendCommand():
     if serialConnection is None or not serialConnection.is_open:
         return
-    
+
     command = commandInput.text()
 
     if not command:

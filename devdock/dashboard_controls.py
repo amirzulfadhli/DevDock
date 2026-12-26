@@ -192,7 +192,7 @@ class DashboardControls:
 
         if not filePath:
             return
-        
+
         if not filePath.lower().endswith(".json"):
             filePath += ".json"
 
@@ -206,7 +206,7 @@ class DashboardControls:
                 "Layout Saved",
                 "Dashboard layout saved successfully"
             )
-        
+
         except OSError as error:
             QMessageBox.critical(
                 self.parent,
@@ -239,14 +239,14 @@ class DashboardControls:
 
             if confirmation != QMessageBox.StandardButton.Yes:
                 return
-            
+
             if self.manager.restoreDashboardLayout(configuration):
                 QMessageBox.information(
                     self.parent,
                     "Layout Loaded",
                     "Dashboard layout loaded successfully"
                 )
-        
+
         except (OSError, ValueError) as error:
             QMessageBox.critical(
                 self.parent,
@@ -266,5 +266,5 @@ class DashboardControls:
 
         if confirmation  != QMessageBox.StandardButton.Yes:
             return
-        
+
         self.manager.clearDashboardLayout()

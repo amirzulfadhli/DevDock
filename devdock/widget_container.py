@@ -57,7 +57,7 @@ class DashboardWidget(QFrame):
                 background-color: transparent;
                 color: white;
                 border: none;
-                font-size: 20px    
+                font-size: 20px
             }
             QPushButton:hover {
                 background-color: #414750;
@@ -81,7 +81,7 @@ class DashboardWidget(QFrame):
                 if event.button() == Qt.MouseButton.LeftButton:
                     self.dragStartPosition = event.position().toPoint()
                     return True
-                
+
             elif event.type() == QEvent.Type.MouseMove:
                 if (
                     event.buttons() & Qt.MouseButton.LeftButton
@@ -108,7 +108,7 @@ class DashboardWidget(QFrame):
 
             elif event.type() == QEvent.Type.MouseButtonRelease:
                 self.dragStartPosition = None
-        
+
         return super().eventFilter(watched, event)
 
     def dragEnterEvent(self, event):
@@ -142,7 +142,7 @@ class DashboardWidget(QFrame):
             if workspace.swapWidgets(sourceId, targetId):
                 event.acceptProposedAction()
                 return
-        
+
         event.ignore()
 
     def showResizeMenu(self):
@@ -191,19 +191,12 @@ class DashboardWidget(QFrame):
     def requestResize(self, rowSpan, columnSpan):
         workspace = self.parentWidget()
 
-        print("Resize requested:", self.widgetId)
-        print("Size:", rowSpan, columnSpan)
-        print("Parent:", type(workspace).__name__)
-        print("Has resizeWidget:", hasattr(workspace, "resizeWidget"))
-
         if workspace and hasattr(workspace, "resizeWidget"):
-            result = workspace.resizeWidget(
+            workspace.resizeWidget(
                 self.widgetId,
                 rowSpan,
                 columnSpan
             )
-
-            print("Resize result:", result)
 
     def setEditMode(self, enabled):
         self.editMode = enabled
