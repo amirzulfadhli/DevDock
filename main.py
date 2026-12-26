@@ -1,24 +1,31 @@
 import sys
-import json
-import random
 import serial
 import time
-import pyqtgraph as pg
-from PySide6.QtWidgets import QApplication, QMainWindow, QLabel, QComboBox, QPushButton, QWidget, QVBoxLayout, QTextEdit, QHBoxLayout, QGridLayout, QLineEdit, QFileDialog, QMessageBox, QScrollArea, QMenu, QInputDialog, QProgressBar, QFormLayout, QDialog, QTableWidget, QTableWidgetItem, QAbstractItemView, QHeaderView
-from PySide6.QtCore import Qt, QTimer, QPoint
-from datetime import datetime
-from serial.tools import list_ports
 
-from devdock.dashboard import buildGraph, buildNumericCard, buildGauge
+from PySide6.QtWidgets import (
+    QApplication,
+    QMainWindow,
+    QLabel,
+    QComboBox,
+    QPushButton,
+    QWidget,
+    QVBoxLayout,
+    QTextEdit,
+    QHBoxLayout,
+    QLineEdit,
+    QFileDialog,
+    QMessageBox,
+    QScrollArea
+)
+from PySide6.QtCore import QTimer
+from datetime import datetime
+
 from devdock.simulator import generateSampleMessage
-from devdock.telemetry import classifyNonJson, parseJson, processMessage, extractNumericFields, updateSensorHistories
+from devdock.telemetry import processMessage, extractNumericFields, updateSensorHistories
 from devdock.serial_manager import openSerialConnection, readAvailableLines, sendSerialLine, getAvailablePorts
 from devdock.workspace import DashboardWorkspace
-from devdock.widget_container import DashboardWidget
-from devdock.configuration import saveConfiguration, loadConfiguration
 from devdock.hardware.boards import getAvailableBoards, getBoard
 from devdock.hardware.components import getAvailableComponents, getComponent
-from devdock.hardware.compatibility import findPinsForComponentConnection, getElectricalWarnings, summarizeComponentCompatibility, recommendComponentPins
 from devdock.csv_export import recordTelemetry, writeTelemetryCSV
 from devdock.board_panel import showBoardInfo
 from devdock.component_panel import showComponentInfo
@@ -68,8 +75,6 @@ boardInfoButton = QPushButton("Board Info")
 baudSelector = QComboBox()
 baudSelector.addItems(["9600", "19200", "38400", "57600", "115200"])
 baudSelector.setCurrentText("115200")
-
-availablePorts = list_ports.comports()
 
 container = QWidget()
 layout = QVBoxLayout()
@@ -464,7 +469,6 @@ graphScrollArea.setWidgetResizable(True)
 graphContainer = QWidget()
 graphContainerLayout = QVBoxLayout()
 
-graphLayout = QHBoxLayout()
 dashboardWorkspace = DashboardWorkspace()
 
 dashboardManager = DashboardManager (
