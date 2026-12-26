@@ -155,7 +155,7 @@ def resetGraphs():
     sessionStart = None 
     sensorHistories.clear()
 
-    for graphInfo in dynamicGraphs.values():
+    for graphInfo in dashboardManager.dynamicGraphs.values():
         graphInfo["curve"].setData([], [])
     
     dashboardManager.resetDashboardValues()
@@ -496,10 +496,6 @@ loadLayoutButton.clicked.connect (
 resetLayoutButton.clicked.connect (
     dashboardControls.resetDashboardLayout
 )
-
-dynamicGraphs = dashboardManager.dynamicGraphs
-numericCards = dashboardManager.numericCards
-gaugeWidgets = dashboardManager.gaugeWidgets
 
 graphContainerLayout.addWidget(dashboardWorkspace)
 
